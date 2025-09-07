@@ -19,7 +19,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
 
 const AUTH_PAGES = ['/auth/login', '/auth/register'];
-const PUBLIC_PAGES = ['/'];
+const PROTECTED_PAGES = ['/dashboard']; // Add any other protected pages here
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<EnrichedUser | null>(null);
@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         setUser(null);
-        if (!PUBLIC_PAGES.includes(pathname) && !AUTH_PAGES.includes(pathname)) {
+        if (PROTECTED_PAGES.includes(pathname)) {
           router.push('/');
         }
       }

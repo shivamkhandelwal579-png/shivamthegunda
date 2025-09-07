@@ -10,7 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   displayName: z.string().min(3, 'Display name must be at least 3 characters'),
@@ -20,7 +19,6 @@ const formSchema = z.object({
 
 export default function RegisterPage() {
   const { toast } = useToast();
-  const router = useRouter();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
