@@ -41,6 +41,7 @@ export default function LoginPage() {
         description: "You've been successfully signed in.",
       });
       router.push('/');
+      router.refresh();
     } else {
       toast({
         variant: 'destructive',

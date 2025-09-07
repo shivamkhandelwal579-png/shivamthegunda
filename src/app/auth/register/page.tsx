@@ -44,6 +44,7 @@ export default function RegisterPage() {
         description: 'Welcome to Echo Chamber.',
       });
       router.push('/');
+      router.refresh();
     } else {
       toast({
         variant: 'destructive',

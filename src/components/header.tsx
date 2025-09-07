@@ -24,6 +24,7 @@ export default function Header() {
   const handleLogout = async () => {
     await signOutUser();
     router.push('/');
+    router.refresh();
   };
 
   return (
