@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -19,7 +18,6 @@ const formSchema = z.object({
 });
 
 export default function RegisterPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -43,8 +41,7 @@ export default function RegisterPage() {
         title: 'Account created!',
         description: 'Welcome to Echo Chamber.',
       });
-      router.push('/');
-      router.refresh();
+      window.location.href = '/';
     } else {
       toast({
         variant: 'destructive',
