@@ -19,6 +19,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
 
 const AUTH_PAGES = ['/auth/login', '/auth/register'];
+const PUBLIC_PAGES = ['/'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<EnrichedUser | null>(null);
@@ -28,24 +29,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
       if (firebaseUser) {
         const userDocRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userDocRef);
+        
+        let enrichedUser: EnrichedUser;
+
         if (userDoc.exists()) {
           const userData = userDoc.data();
-          const enrichedUser = {
+          enrichedUser = {
             ...firebaseUser,
-            displayName: userData.displayName || firebaseUser.displayName,
+            displayName: userData.displayName || firebaseUser.displayName || 'Anonymous',
+            photoURL: userData.photoURL || firebaseUser.photoURL,
           } as EnrichedUser;
-          setUser(enrichedUser);
         } else {
-           setUser(firebaseUser as EnrichedUser);
+           // This might happen briefly after registration before the doc is created
+           enrichedUser = {
+            ...firebaseUser,
+            displayName: firebaseUser.displayName || 'Anonymous'
+           } as EnrichedUser
         }
+        setUser(enrichedUser);
+
         if (AUTH_PAGES.includes(pathname)) {
           router.push('/dashboard');
         }
       } else {
         setUser(null);
+        if (!PUBLIC_PAGES.includes(pathname) && !AUTH_PAGES.includes(pathname)) {
+          router.push('/');
+        }
       }
       setLoading(false);
     });

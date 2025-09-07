@@ -10,6 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -18,6 +19,7 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -38,7 +40,7 @@ export default function LoginPage() {
         title: 'Welcome back!',
         description: "You've been successfully signed in.",
       });
-      // Redirection is handled by AuthProvider
+      router.push('/dashboard');
     } else {
       toast({
         variant: 'destructive',

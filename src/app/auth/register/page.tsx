@@ -10,6 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   displayName: z.string().min(3, 'Display name must be at least 3 characters'),
@@ -19,6 +20,7 @@ const formSchema = z.object({
 
 export default function RegisterPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -41,7 +43,7 @@ export default function RegisterPage() {
         title: 'Account created!',
         description: 'Welcome to Echo Chamber.',
       });
-      // Redirection is handled by AuthProvider
+      router.push('/dashboard');
     } else {
       toast({
         variant: 'destructive',

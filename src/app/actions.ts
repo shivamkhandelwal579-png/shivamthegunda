@@ -22,6 +22,7 @@ import {
   runTransaction,
   limit,
   Timestamp,
+  setDoc,
 } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
@@ -45,8 +46,9 @@ export async function signUpWithEmail(data: FormData) {
       followers: [],
       createdAt: Timestamp.now(),
     };
-
-    await addDoc(collection(db, 'users'), userProfile);
+    
+    // Use user.uid as the document ID
+    await setDoc(doc(db, 'users', user.uid), userProfile);
 
     return { success: true, userId: user.uid };
   } catch (error: any) {
