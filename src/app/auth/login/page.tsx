@@ -1,6 +1,5 @@
 'use client';
 
-import { signInWithEmail } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -10,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useAuth } from '@/app/auth-provider';
 
 const formSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -18,6 +18,7 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const { toast } = useToast();
+  const { login } = useAuth();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -27,25 +28,12 @@ export default function LoginPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    const formData = new FormData();
-    formData.append('email', values.email);
-    formData.append('password', values.password);
-
-    const result = await signInWithEmail(formData);
-
-    if (result.success) {
-      toast({
-        title: 'Welcome back!',
-        description: "You've been successfully signed in.",
-      });
-      // The AuthProvider will handle the redirect.
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Sign in failed',
-        description: result.error,
-      });
-    }
+    // In our mock auth, any login is successful.
+    login();
+    toast({
+      title: 'Welcome back!',
+      description: "You've been successfully signed in.",
+    });
   }
 
   return (
@@ -53,7 +41,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
-          <CardDescription>Enter your credentials to access your account.</CardDescription>
+          <CardDescription>Enter any credentials to sign in as a mock user.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

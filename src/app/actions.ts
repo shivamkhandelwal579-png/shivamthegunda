@@ -1,13 +1,8 @@
 'use server';
 
 import { summarizeLongThought } from '@/ai/flows/summarize-long-thoughts';
-import { auth, db } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import type { Thought, UserProfile } from '@/lib/types';
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-} from 'firebase/auth';
 import {
   collection,
   addDoc,
@@ -28,48 +23,42 @@ import { revalidatePath } from 'next/cache';
 
 const THOUGHT_CHARACTER_LIMIT_FOR_SUMMARY = 500;
 
-export async function signUpWithEmail(data: FormData) {
-  const email = data.get('email') as string;
-  const password = data.get('password') as string;
-  const displayName = data.get('displayName') as string;
+// Mock user for demonstration
+const MOCK_USER: UserProfile = {
+  uid: 'mock-user-id',
+  displayName: 'Mock User',
+  email: 'mock@example.com',
+  photoURL: 'https://picsum.photos/seed/mock-user-id/100',
+  following: [],
+  followers: [],
+  createdAt: Timestamp.now(),
+};
 
-  try {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-
-    const userProfile: UserProfile = {
-      uid: user.uid,
-      displayName: displayName,
-      email: user.email!,
-      photoURL: `https://picsum.photos/seed/${user.uid}/100`,
-      following: [],
-      followers: [],
-      createdAt: Timestamp.now(),
-    };
-    
-    // Use user.uid as the document ID
-    await setDoc(doc(db, 'users', user.uid), userProfile);
-
-    return { success: true, userId: user.uid };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+async function ensureMockUserExists() {
+  const userRef = doc(db, 'users', MOCK_USER.uid);
+  const userDoc = await getDoc(userRef);
+  if (!userDoc.exists()) {
+    await setDoc(userRef, MOCK_USER);
   }
+}
+
+// Ensure the mock user exists when actions are first used
+ensureMockUserExists();
+
+export async function signUpWithEmail(data: FormData) {
+  // Mock sign-up, always successful
+  await ensureMockUserExists();
+  return { success: true, userId: MOCK_USER.uid };
 }
 
 export async function signInWithEmail(data: FormData) {
-  const email = data.get('email') as string;
-  const password = data.get('password') as string;
-
-  try {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    return { success: true, userId: userCredential.user.uid };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
+  // Mock sign-in, always successful
+  await ensureMockUserExists();
+  return { success: true, userId: MOCK_USER.uid };
 }
 
 export async function signOutUser() {
-  await signOut(auth);
+  // This is handled on the client, but we revalidate here
   revalidatePath('/');
 }
 
@@ -85,9 +74,11 @@ export async function postThought(formData: FormData) {
   const userDoc = await getDoc(userDocRef);
 
   if (!userDoc.exists()) {
-    throw new Error('User profile not found.');
+    // If the mock user somehow doesn't exist, create it.
+    await setDoc(userDocRef, MOCK_USER);
   }
-  const userData = userDoc.data() as UserProfile;
+  const userData = (userDoc.data() as UserProfile) || MOCK_USER;
+
 
   let summary;
   if (content.length > THOUGHT_CHARACTER_LIMIT_FOR_SUMMARY) {
@@ -205,6 +196,10 @@ export async function voteOnThought(thoughtId: string, userId: string, vote: 'up
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+    if (userId === MOCK_USER.uid) {
+        await ensureMockUserExists();
+        return MOCK_USER;
+    }
   const userDocRef = doc(db, 'users', userId);
   const userDoc = await getDoc(userDocRef);
 

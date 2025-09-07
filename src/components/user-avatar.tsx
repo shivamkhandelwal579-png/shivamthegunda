@@ -3,10 +3,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { UserProfile } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import type { User } from 'firebase/auth';
 
 interface UserAvatarProps {
-  user: User | UserProfile | null;
+  user: UserProfile | null;
   className?: string;
 }
 

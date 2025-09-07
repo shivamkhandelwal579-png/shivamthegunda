@@ -1,6 +1,5 @@
 'use client';
 
-import { signOutUser } from '@/app/actions';
 import { useAuth } from '@/app/auth-provider';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,19 +11,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/user-avatar';
-import { cn } from '@/lib/utils';
 import { Feather } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 export default function Header() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
+  const { user, loading, logout } = useAuth();
 
-  const handleLogout = async () => {
-    await signOutUser();
-    router.push('/');
-    router.refresh();
+  const handleLogout = () => {
+    logout();
   };
 
   return (

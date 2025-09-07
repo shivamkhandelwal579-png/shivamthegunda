@@ -1,6 +1,5 @@
 'use client';
 
-import { signUpWithEmail } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -10,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useAuth } from '@/app/auth-provider';
 
 const formSchema = z.object({
   displayName: z.string().min(3, 'Display name must be at least 3 characters'),
@@ -19,6 +19,7 @@ const formSchema = z.object({
 
 export default function RegisterPage() {
   const { toast } = useToast();
+  const { login } = useAuth(); // Use the login function from our mock provider
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -29,26 +30,12 @@ export default function RegisterPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    const formData = new FormData();
-    formData.append('displayName', values.displayName);
-    formData.append('email', values.email);
-    formData.append('password', values.password);
-
-    const result = await signUpWithEmail(formData);
-
-    if (result.success) {
-      toast({
-        title: 'Account created!',
-        description: 'Welcome to Echo Chamber.',
-      });
-      // The AuthProvider will handle the redirect.
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Registration failed',
-        description: result.error,
-      });
-    }
+    // In our mock auth, any registration is successful and logs the user in.
+    login();
+    toast({
+      title: 'Account created!',
+      description: 'Welcome to Echo Chamber.',
+    });
   }
 
   return (
@@ -56,7 +43,7 @@ export default function RegisterPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
-          <CardDescription>Join Echo Chamber and start sharing your thoughts.</CardDescription>
+          <CardDescription>Enter any details to create a mock account.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

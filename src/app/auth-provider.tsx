@@ -1,77 +1,104 @@
 'use client';
 
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { createContext, useContext, useEffect, useState } from 'react';
-import { auth, db } from '@/lib/firebase';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import Loading from '@/app/loading';
-import { doc, getDoc } from 'firebase/firestore';
 import { usePathname, useRouter } from 'next/navigation';
+import type { UserProfile } from '@/lib/types';
+import { Timestamp } from 'firebase/firestore';
 
-interface EnrichedUser extends User {
-  displayName: string;
-}
+const MOCK_USER_SESSION_KEY = 'mock_user_session';
 
-type AuthContextType = {
-  user: EnrichedUser | null;
-  loading: boolean;
+// Mock user for demonstration
+const MOCK_USER: UserProfile = {
+  uid: 'mock-user-id',
+  displayName: 'Mock User',
+  email: 'mock@example.com',
+  photoURL: 'https://picsum.photos/seed/mock-user-id/100',
+  following: [],
+  followers: [],
+  createdAt: Timestamp.now(),
 };
 
-const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
+
+type AuthContextType = {
+  user: UserProfile | null;
+  loading: boolean;
+  login: () => void;
+  logout: () => void;
+};
+
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  loading: true,
+  login: () => {},
+  logout: () => {},
+});
 
 const AUTH_PAGES = ['/auth/login', '/auth/register'];
-const PROTECTED_PAGES = ['/dashboard']; // Add any other protected pages here
+const PROTECTED_PAGES = ['/dashboard'];
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<EnrichedUser | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setLoading(true);
-      if (firebaseUser) {
-        const userDocRef = doc(db, 'users', firebaseUser.uid);
-        const userDoc = await getDoc(userDocRef);
-        
-        let enrichedUser: EnrichedUser;
-
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          enrichedUser = {
-            ...firebaseUser,
-            displayName: userData.displayName || firebaseUser.displayName || 'Anonymous',
-            photoURL: userData.photoURL || firebaseUser.photoURL,
-          } as EnrichedUser;
-        } else {
-           // This might happen briefly after registration before the doc is created
-           enrichedUser = {
-            ...firebaseUser,
-            displayName: firebaseUser.displayName || 'Anonymous'
-           } as EnrichedUser
-        }
-        setUser(enrichedUser);
-
-        if (AUTH_PAGES.includes(pathname)) {
-          router.push('/dashboard');
-        }
+    setLoading(true);
+    try {
+      const session = localStorage.getItem(MOCK_USER_SESSION_KEY);
+      if (session) {
+        setUser(JSON.parse(session));
       } else {
         setUser(null);
-        if (PROTECTED_PAGES.includes(pathname)) {
-          router.push('/');
-        }
       }
-      setLoading(false);
-    });
+    } catch (error) {
+      console.error('Could not parse user session', error);
+      setUser(null);
+    }
+    setLoading(false);
+  }, []);
 
-    return () => unsubscribe();
-  }, [pathname, router]);
+  useEffect(() => {
+    if (loading) return;
+
+    const userIsLoggedIn = !!user;
+    const isAuthPage = AUTH_PAGES.includes(pathname);
+    const isProtectedPage = PROTECTED_PAGES.includes(pathname);
+
+    if (userIsLoggedIn && isAuthPage) {
+      router.push('/dashboard');
+    } else if (!userIsLoggedIn && isProtectedPage) {
+      router.push('/auth/login');
+    }
+  }, [user, loading, pathname, router]);
+
+
+  const login = () => {
+    setLoading(true);
+    localStorage.setItem(MOCK_USER_SESSION_KEY, JSON.stringify(MOCK_USER));
+    setUser(MOCK_USER);
+    setLoading(false);
+    router.push('/dashboard');
+  };
+
+  const logout = () => {
+    setLoading(true);
+    localStorage.removeItem(MOCK_USER_SESSION_KEY);
+    setUser(null);
+    setLoading(false);
+    router.push('/');
+  };
 
   if (loading) {
     return <Loading />;
   }
 
-  return <AuthContext.Provider value={{ user, loading }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => useContext(AuthContext);
