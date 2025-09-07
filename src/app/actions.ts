@@ -212,23 +212,27 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 export async function getUserThoughts(userId: string): Promise<Thought[]> {
   const thoughtsQuery = query(
     collection(db, 'thoughts'),
-    where('authorId', '==', userId),
-    orderBy('createdAt', 'desc')
+    where('authorId', '==', userId)
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  const thoughts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+
+  // Sort thoughts by creation date in descending order
+  return thoughts.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 }
 
 export async function getLikedThoughts(userId: string): Promise<Thought[]> {
   const thoughtsQuery = query(
     collection(db, 'thoughts'),
-    where(`voters.${userId}`, '==', 'up'),
-    orderBy('createdAt', 'desc')
+    where(`voters.${userId}`, '==', 'up')
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  const thoughts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  
+  // Sort thoughts by creation date in descending order
+  return thoughts.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 }
 
 
