@@ -90,19 +90,27 @@ export async function postThought(formData: FormData) {
     }
   }
 
-  const thoughtData = {
+  const thoughtData: Omit<Thought, 'id' | 'createdAt'> = {
     authorId,
     authorName: userData.displayName,
     authorPhotoURL: userData.photoURL,
     content,
-    summary,
     upvotes: 0,
     downvotes: 0,
     voters: {},
+  };
+
+  if (summary) {
+    thoughtData.summary = summary;
+  }
+
+  const finalThoughtData = {
+    ...thoughtData,
     createdAt: serverTimestamp(),
   };
 
-  const docRef = await addDoc(collection(db, 'thoughts'), thoughtData);
+
+  const docRef = await addDoc(collection(db, 'thoughts'), finalThoughtData);
   
   revalidatePath('/');
   revalidatePath('/discover');
@@ -212,20 +220,20 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 export async function getUserThoughts(userId: string): Promise<Thought[]> {
   const thoughtsQuery = query(
     collection(db, 'thoughts'),
-    where('authorId', '==', userId)
+    where('authorId', '==', userId),
+    orderBy('createdAt', 'desc')
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
   const thoughts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
-
-  // Sort thoughts by creation date in descending order
-  return thoughts.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+  
+  return thoughts;
 }
 
 export async function getLikedThoughts(userId: string): Promise<Thought[]> {
   const thoughtsQuery = query(
     collection(db, 'thoughts'),
-    where(`voters.${userId}`, '==', 'up')
+    where(`voters.${userId}`, '==', 'up'),
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
