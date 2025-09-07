@@ -43,6 +43,14 @@ export default function Header() {
           >
             Discover
           </Link>
+          {user && (
+            <Link
+              href="/dashboard"
+              className="transition-colors hover:text-foreground/80 text-foreground/60"
+            >
+              Dashboard
+            </Link>
+          )}
         </nav>
         <div className="flex items-center justify-end space-x-4">
           {loading ? (

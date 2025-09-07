@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { auth, db } from '@/lib/firebase';
 import Loading from '@/app/loading';
 import { doc, getDoc } from 'firebase/firestore';
+import { usePathname, useRouter } from 'next/navigation';
 
 interface EnrichedUser extends User {
   displayName: string;
@@ -17,9 +18,13 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
 
+const AUTH_PAGES = ['/auth/login', '/auth/register'];
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<EnrichedUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -36,6 +41,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
            setUser(firebaseUser as EnrichedUser);
         }
+        if (AUTH_PAGES.includes(pathname)) {
+          router.push('/dashboard');
+        }
       } else {
         setUser(null);
       }
@@ -43,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [pathname, router]);
 
   if (loading) {
     return <Loading />;

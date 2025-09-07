@@ -41,7 +41,7 @@ export default function RegisterPage() {
         title: 'Account created!',
         description: 'Welcome to Echo Chamber.',
       });
-      window.location.href = '/';
+      // Redirection is handled by AuthProvider
     } else {
       toast({
         variant: 'destructive',

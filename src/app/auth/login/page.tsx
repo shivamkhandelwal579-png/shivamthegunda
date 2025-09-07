@@ -38,7 +38,7 @@ export default function LoginPage() {
         title: 'Welcome back!',
         description: "You've been successfully signed in.",
       });
-      window.location.href = '/';
+      // Redirection is handled by AuthProvider
     } else {
       toast({
         variant: 'destructive',
