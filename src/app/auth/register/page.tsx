@@ -43,7 +43,7 @@ export default function RegisterPage() {
         title: 'Account created!',
         description: 'Welcome to Echo Chamber.',
       });
-      router.push('/dashboard');
+      // The AuthProvider will handle the redirect.
     } else {
       toast({
         variant: 'destructive',

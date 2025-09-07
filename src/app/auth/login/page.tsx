@@ -40,7 +40,7 @@ export default function LoginPage() {
         title: 'Welcome back!',
         description: "You've been successfully signed in.",
       });
-      router.push('/dashboard');
+      // The AuthProvider will handle the redirect.
     } else {
       toast({
         variant: 'destructive',
