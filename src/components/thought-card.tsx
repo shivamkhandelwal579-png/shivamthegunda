@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Thought } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
-import { ArrowDown, ArrowUp, MessageCircle, Repeat } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { UserAvatar } from './user-avatar';
@@ -33,7 +33,7 @@ export function ThoughtCard({ thought }: { thought: Thought }) {
     });
   };
 
-  const userVote = user ? thought.voters[user.uid] : undefined;
+  const userVote = user && thought.voters ? thought.voters[user.uid] : undefined;
 
   return (
     <Card>
@@ -45,7 +45,7 @@ export function ThoughtCard({ thought }: { thought: Thought }) {
               {thought.authorName}
             </Link>
             <span className="text-xs text-muted-foreground">
-              {formatDistanceToNow(thought.createdAt.toDate(), { addSuffix: true })}
+              {formatDistanceToNow(thought.createdAt, { addSuffix: true })}
             </span>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import { summarizeLongThought } from '@/ai/flows/summarize-long-thoughts';
 import { db } from '@/lib/firebase';
-import type { Thought, UserProfile } from '@/lib/types';
+import type { Thought, UserProfile, ThoughtFromFirestore } from '@/lib/types';
 import {
   collection,
   addDoc,
@@ -31,19 +31,28 @@ const MOCK_USER: UserProfile = {
   photoURL: 'https://picsum.photos/seed/mock-user-id/100',
   following: [],
   followers: [],
-  createdAt: Timestamp.now(),
+  createdAt: new Date(),
 };
 
 async function ensureMockUserExists() {
   const userRef = doc(db, 'users', MOCK_USER.uid);
   const userDoc = await getDoc(userRef);
   if (!userDoc.exists()) {
-    await setDoc(userRef, MOCK_USER);
+    await setDoc(userRef, { ...MOCK_USER, createdAt: Timestamp.fromDate(MOCK_USER.createdAt) });
   }
 }
 
 // Ensure the mock user exists when actions are first used
 ensureMockUserExists();
+
+function thoughtFromDoc(doc: any): Thought {
+    const data = doc.data() as ThoughtFromFirestore;
+    return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt.toDate(),
+    };
+}
 
 export async function signUpWithEmail(data: FormData) {
   // Mock sign-up, always successful
@@ -62,7 +71,7 @@ export async function signOutUser() {
   revalidatePath('/');
 }
 
-export async function postThought(formData: FormData) {
+export async function postThought(formData: FormData): Promise<Thought> {
   const content = formData.get('content') as string;
   const authorId = formData.get('authorId') as string;
 
@@ -75,7 +84,7 @@ export async function postThought(formData: FormData) {
 
   if (!userDoc.exists()) {
     // If the mock user somehow doesn't exist, create it.
-    await setDoc(userDocRef, MOCK_USER);
+    await setDoc(userDocRef, { ...MOCK_USER, createdAt: Timestamp.fromDate(MOCK_USER.createdAt) });
   }
   const userData = (userDoc.data() as UserProfile) || MOCK_USER;
 
@@ -103,19 +112,18 @@ export async function postThought(formData: FormData) {
   if (summary) {
     thoughtData.summary = summary;
   }
-
+  
   const finalThoughtData = {
     ...thoughtData,
     createdAt: serverTimestamp(),
   };
-
 
   const docRef = await addDoc(collection(db, 'thoughts'), finalThoughtData);
   
   revalidatePath('/');
   revalidatePath('/discover');
 
-  return { ...thoughtData, id: docRef.id, createdAt: Timestamp.now() } as Thought;
+  return { ...thoughtData, id: docRef.id, createdAt: new Date() } as Thought;
 }
 
 export async function getFeedThoughts(userId: string): Promise<Thought[]> {
@@ -141,7 +149,7 @@ export async function getFeedThoughts(userId: string): Promise<Thought[]> {
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  return querySnapshot.docs.map(thoughtFromDoc);
 }
 
 export async function getAllThoughts(): Promise<Thought[]> {
@@ -152,7 +160,7 @@ export async function getAllThoughts(): Promise<Thought[]> {
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  return querySnapshot.docs.map(thoughtFromDoc);
 }
 
 export async function voteOnThought(thoughtId: string, userId: string, vote: 'up' | 'down') {
@@ -165,28 +173,29 @@ export async function voteOnThought(thoughtId: string, userId: string, vote: 'up
         throw 'Thought does not exist!';
       }
 
-      const data = thoughtDoc.data() as Thought;
-      const currentVote = data.voters[userId];
+      const data = thoughtDoc.data() as ThoughtFromFirestore;
+      const voters = data.voters || {};
+      const currentVote = voters[userId];
       
       let upvotes = data.upvotes;
       let downvotes = data.downvotes;
 
       if (currentVote === vote) {
         // User is toggling off their vote
-        delete data.voters[userId];
+        delete voters[userId];
         if (vote === 'up') upvotes--;
         else downvotes--;
       } else {
         // Switching vote or new vote
         if (currentVote === 'up') upvotes--;
         if (currentVote === 'down') downvotes--;
-        data.voters[userId] = vote;
+        voters[userId] = vote;
         if (vote === 'up') upvotes++;
         else downvotes++;
       }
       
       transaction.update(thoughtRef, { 
-        voters: data.voters,
+        voters: voters,
         upvotes: upvotes < 0 ? 0 : upvotes,
         downvotes: downvotes < 0 ? 0 : downvotes
        });
@@ -204,16 +213,23 @@ export async function voteOnThought(thoughtId: string, userId: string, vote: 'up
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
-    if (userId === MOCK_USER.uid) {
-        await ensureMockUserExists();
-        return MOCK_USER;
-    }
-  const userDocRef = doc(db, 'users', userId);
-  const userDoc = await getDoc(userDocRef);
+  const userRef = doc(db, 'users', userId);
+  const userDoc = await getDoc(userRef);
 
   if (userDoc.exists()) {
-    return userDoc.data() as UserProfile;
+    const data = userDoc.data();
+    // This is a hack to deal with the fact that the mock user has a Date object
+    // while firestore has a Timestamp object.
+    const createdAt = data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt;
+    return { ...data, uid: userDoc.id, createdAt } as UserProfile;
   }
+
+  // Fallback to mock user if not found, useful for development
+  if (userId === MOCK_USER.uid) {
+    await ensureMockUserExists();
+    return MOCK_USER;
+  }
+  
   return null;
 }
 
@@ -225,7 +241,7 @@ export async function getUserThoughts(userId: string): Promise<Thought[]> {
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
-  const thoughts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  const thoughts = querySnapshot.docs.map(thoughtFromDoc);
   
   return thoughts;
 }
@@ -234,13 +250,13 @@ export async function getLikedThoughts(userId: string): Promise<Thought[]> {
   const thoughtsQuery = query(
     collection(db, 'thoughts'),
     where(`voters.${userId}`, '==', 'up'),
+    orderBy('createdAt', 'desc')
   );
 
   const querySnapshot = await getDocs(thoughtsQuery);
-  const thoughts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Thought));
+  const thoughts = querySnapshot.docs.map(thoughtFromDoc);
   
-  // Sort thoughts by creation date in descending order
-  return thoughts.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+  return thoughts;
 }
 
 

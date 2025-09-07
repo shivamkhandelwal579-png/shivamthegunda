@@ -4,21 +4,9 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import Loading from '@/app/loading';
 import { usePathname, useRouter } from 'next/navigation';
 import type { UserProfile } from '@/lib/types';
-import { Timestamp } from 'firebase/firestore';
+import { getUserProfile } from './actions';
 
-const MOCK_USER_SESSION_KEY = 'mock_user_session';
-
-// Mock user for demonstration
-const MOCK_USER: UserProfile = {
-  uid: 'mock-user-id',
-  displayName: 'Mock User',
-  email: 'mock@example.com',
-  photoURL: 'https://picsum.photos/seed/mock-user-id/100',
-  following: [],
-  followers: [],
-  createdAt: Timestamp.now(),
-};
-
+const MOCK_USER_ID_KEY = 'mock_user_id';
 
 type AuthContextType = {
   user: UserProfile | null;
@@ -44,19 +32,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    setLoading(true);
-    try {
-      const session = localStorage.getItem(MOCK_USER_SESSION_KEY);
-      if (session) {
-        setUser(JSON.parse(session));
-      } else {
+    const checkUser = async () => {
+      setLoading(true);
+      try {
+        const userId = localStorage.getItem(MOCK_USER_ID_KEY);
+        if (userId) {
+          const userProfile = await getUserProfile(userId);
+          setUser(userProfile);
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Could not fetch user session', error);
         setUser(null);
       }
-    } catch (error) {
-      console.error('Could not parse user session', error);
-      setUser(null);
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+    checkUser();
   }, []);
 
   useEffect(() => {
@@ -64,8 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const userIsLoggedIn = !!user;
     const isAuthPage = AUTH_PAGES.includes(pathname);
-    const isProtectedPage = PROTECTED_PAGES.includes(pathname);
-
+    const isProtectedPage = PROTECTED_PAGES.some(p => pathname.startsWith(p));
+    
     if (userIsLoggedIn && isAuthPage) {
       router.push('/dashboard');
     } else if (!userIsLoggedIn && isProtectedPage) {
@@ -73,18 +65,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, loading, pathname, router]);
 
-
-  const login = () => {
+  const login = async () => {
     setLoading(true);
-    localStorage.setItem(MOCK_USER_SESSION_KEY, JSON.stringify(MOCK_USER));
-    setUser(MOCK_USER);
+    const userId = 'mock-user-id'; // In a real app, this would come from the auth provider
+    localStorage.setItem(MOCK_USER_ID_KEY, userId);
+    const userProfile = await getUserProfile(userId);
+    setUser(userProfile);
     setLoading(false);
-    router.push('/dashboard');
   };
 
   const logout = () => {
     setLoading(true);
-    localStorage.removeItem(MOCK_USER_SESSION_KEY);
+    localStorage.removeItem(MOCK_USER_ID_KEY);
     setUser(null);
     setLoading(false);
     router.push('/');

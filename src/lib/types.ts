@@ -7,7 +7,7 @@ export interface UserProfile {
   photoURL: string;
   following: string[];
   followers: string[];
-  createdAt: Timestamp;
+  createdAt: Date;
 }
 
 export interface Thought {
@@ -20,5 +20,9 @@ export interface Thought {
   upvotes: number;
   downvotes: number;
   voters: { [key: string]: 'up' | 'down' };
-  createdAt: Timestamp;
+  createdAt: Date;
 }
+
+export type ThoughtFromFirestore = Omit<Thought, 'id' | 'createdAt'> & {
+  createdAt: Timestamp;
+};
